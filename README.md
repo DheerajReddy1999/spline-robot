@@ -194,6 +194,7 @@ spline-robot-demo/
 ## Credits
 
 - **Promoted by**: Karthikeya VVSR
+- **Contributor**: Karthikeya VVSR
 - **Developer**: Dheeraj Reddy
 
 ## License
