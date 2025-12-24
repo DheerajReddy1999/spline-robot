@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import { InteractiveSpline } from "@/components/ui/interactive-spline"
 import { CombinedTracker } from "@/components/CombinedTracker"
 
@@ -13,14 +13,15 @@ export default function Home() {
   })
   const [showWebcam, setShowWebcam] = useState(true)
 
-  const handlePositionDetected = (pos: {
+  // Memoize callback to prevent infinite re-renders
+  const handlePositionDetected = useCallback((pos: {
     x: number
     y: number
     isPersonNear: boolean
     personDetected: boolean
   }) => {
     setPosition(pos)
-  }
+  }, [])
 
   return (
     <div className="min-h-screen w-full relative bg-black">

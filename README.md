@@ -1,6 +1,10 @@
-# Interactive Spline Robot with Face Tracking
+# Spline Robot - Interactive 3D Robot with Face Tracking
 
 An interactive 3D robot powered by Spline that follows your face movements in real-time using MediaPipe face detection.
+
+## Promoted by
+
+**Karthikeya VVSR**
 
 ## Features
 
@@ -186,6 +190,11 @@ spline-robot-demo/
 - [MediaPipe Documentation](https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector)
 - [Spline Documentation](https://docs.spline.design/)
 - [Next.js Documentation](https://nextjs.org/docs)
+
+## Credits
+
+- **Promoted by**: Karthikeya VVSR
+- **Developer**: Dheeraj Reddy
 
 ## License
 

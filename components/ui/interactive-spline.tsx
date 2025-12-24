@@ -32,6 +32,9 @@ export function InteractiveSpline({
   const currentRotationRef = useRef({ x: 0, y: 0 })
   const targetRotationRef = useRef({ x: 0, y: 0 })
 
+  // Store reference to head object
+  const headRef = useRef<ReturnType<Application['findObjectByName']>>(null)
+
   // Handle Spline load
   const handleLoad = (spline: Application) => {
     splineRef.current = spline
@@ -40,25 +43,50 @@ export function InteractiveSpline({
     // Disable mouse interaction so only face tracking controls the scene
     spline.setZoom(1)
 
+    // Log all available objects to find the correct head object
+    const allObjects = spline.getAllObjects?.()
     console.log('Spline scene loaded!')
-    console.log('Available objects:', spline.getAllObjects?.())
+    console.log('Available objects:', allObjects?.map((o: { name: string }) => o.name))
+
+    // Find the head object specifically - try common naming conventions
+    const headNames = ['Head', 'head', 'HEAD', 'Head_1', 'head_ctrl', 'Top part', 'Robot Head']
+    for (const name of headNames) {
+      const obj = spline.findObjectByName(name)
+      if (obj) {
+        console.log('Found head object:', name)
+        headRef.current = obj
+        break
+      }
+    }
+
+    if (!headRef.current) {
+      console.log('Head object not found. Available objects:', allObjects?.map((o: { name: string }) => o.name))
+    }
   }
 
-  // Smooth animation loop for robot movements
+  // Smooth animation loop for HEAD ONLY - body stays still
   useEffect(() => {
     if (!splineRef.current) return
 
-    const camera = splineRef.current.findObjectByName('Camera 2')
-    const robot = splineRef.current.findObjectByName('Bot') ||
-                  splineRef.current.findObjectByName('Head') ||
-                  splineRef.current.findObjectByName('Top part')
+    // Try to find head if not already found
+    if (!headRef.current) {
+      const headNames = ['Head', 'head', 'HEAD', 'Head_1', 'head_ctrl', 'Top part', 'Robot Head']
+      for (const name of headNames) {
+        const obj = splineRef.current.findObjectByName(name)
+        if (obj) {
+          headRef.current = obj
+          console.log('Head found in animation loop:', name)
+          break
+        }
+      }
+    }
 
     // Update target rotation based on person detection
     if (personDetected) {
-      // Set target based on face position
+      // Set target based on face position - HEAD ONLY
       targetRotationRef.current = {
-        x: faceY * 0.3,
-        y: faceX * 0.5
+        x: faceY * 0.5,  // Up/down head tilt
+        y: faceX * 0.8   // Left/right head turn
       }
 
       // Stop idle animation when person detected
@@ -72,10 +100,10 @@ export function InteractiveSpline({
         const startIdleAnimation = () => {
           const time = Date.now() / 3000 // Slow idle motion
 
-          // Gentle idle "looking around" motion
+          // Gentle idle "looking around" motion - HEAD ONLY
           targetRotationRef.current = {
-            x: Math.sin(time * 0.7) * 0.15,
-            y: Math.sin(time * 0.5) * 0.3
+            x: Math.sin(time * 0.7) * 0.1,
+            y: Math.sin(time * 0.5) * 0.2
           }
 
           idleAnimationRef.current = requestAnimationFrame(startIdleAnimation)
@@ -84,32 +112,26 @@ export function InteractiveSpline({
       }
     }
 
-    // Smooth interpolation animation loop
+    // Smooth interpolation animation loop - HEAD ONLY
     const smoothUpdate = () => {
       try {
         // Lerp (linear interpolation) for smooth movement
         const lerp = (start: number, end: number, factor: number) => start + (end - start) * factor
-        const smoothFactor = personDetected ? 0.15 : 0.05 // Faster when tracking, slower when idle
+        const smoothFactor = personDetected ? 0.12 : 0.05 // Faster when tracking, slower when idle
 
         currentRotationRef.current.x = lerp(currentRotationRef.current.x, targetRotationRef.current.x, smoothFactor)
         currentRotationRef.current.y = lerp(currentRotationRef.current.y, targetRotationRef.current.y, smoothFactor)
 
-        // Apply smooth rotation to camera
-        if (camera) {
-          camera.rotation.x = currentRotationRef.current.x
-          camera.rotation.y = currentRotationRef.current.y
-        }
-
-        // Apply smooth rotation to robot head
-        if (robot) {
+        // ONLY rotate the head - body and camera stay completely still
+        if (headRef.current) {
           if (isPersonNear) {
-            // Mimic mode - more responsive
-            robot.rotation.y = faceX * 1.2
-            robot.rotation.x = faceY * 0.8
+            // Mimic mode - more responsive head movement
+            headRef.current.rotation.y = faceX * 1.0
+            headRef.current.rotation.x = faceY * 0.6
           } else {
-            // Gentle tracking or idle
-            robot.rotation.y = currentRotationRef.current.y * 1.2
-            robot.rotation.x = currentRotationRef.current.x * 0.8
+            // Gentle tracking or idle - smooth head movement
+            headRef.current.rotation.y = currentRotationRef.current.y
+            headRef.current.rotation.x = currentRotationRef.current.x
           }
         }
 
